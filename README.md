@@ -23,13 +23,17 @@ This is the backend for Orbit, a small Northwestern social-connection project fo
 
 3. Run the SQL in `schema.sql` in your database.
 
-4. Start the server:
+4. Optional: run `seed.sql` to add a few test profiles.
+
+5. Start the server:
 
    ```bash
    npm run dev
    ```
 
 The API runs at `http://localhost:3000` by default. The frontend uses `http://localhost:3000/users` for the directory.
+
+To verify the database, run the queries in `database-queries.sql`. The first query shows the table columns and the second shows the stored users.
 
 ## Notes
 
