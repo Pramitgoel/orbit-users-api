@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  first_name VARCHAR(80) NOT NULL,
+  last_name VARCHAR(80) NOT NULL,
+  email VARCHAR(255) UNIQUE NOT NULL,
+  bio TEXT NOT NULL,
+  major VARCHAR(160) NOT NULL,
+  graduation_year VARCHAR(4) NOT NULL,
+  profile_picture_url TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
