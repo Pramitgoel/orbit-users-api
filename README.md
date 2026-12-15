@@ -27,9 +27,11 @@ This is the backend for Orbit, a small Northwestern social-connection project fo
    npm run setup-db
    ```
 
-4. Optional: run `seed.sql` to add a few test profiles.
+4. In Supabase, run `supabase-schema.sql` to create the connected `user_profiles` table and its read policy. Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to `.env`.
 
-5. Start the server:
+5. Optional: run `seed.sql` to add a few test profiles.
+
+6. Start the server:
 
    ```bash
    npm run dev
@@ -38,6 +40,8 @@ This is the backend for Orbit, a small Northwestern social-connection project fo
 The API runs at `http://localhost:3000` by default. The frontend uses `http://localhost:3000/users` for the directory.
 
 To verify the database, run the queries in `database-queries.sql`. The first query shows the table columns and the second shows the stored users.
+
+The protected `GET /users/profiles` endpoint uses Supabase to join `users` and `user_profiles`. It needs a Supabase login token in the request's `Authorization` header.
 
 ## Notes
 
