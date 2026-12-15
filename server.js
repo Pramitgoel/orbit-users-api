@@ -3,6 +3,7 @@ require('dotenv').config()
 const express = require('express')
 const cors = require('cors')
 const pool = require('./db')
+const supabase = require('./supabase')
 
 const app = express()
 const port = process.env.PORT || 3000
@@ -24,8 +25,70 @@ function formatUser(row) {
   }
 }
 
+async function requireLogin(req, res, next) {
+  const authHeader = req.headers.authorization || ''
+  const token = authHeader.replace('Bearer ', '')
+
+  if (!token) {
+    return res.status(401).json({ error: 'Please log in first.' })
+  }
+
+  const { data, error } = await supabase.auth.getUser(token)
+
+  if (error || !data.user) {
+    return res.status(401).json({ error: 'Your login is not valid.' })
+  }
+
+  req.loggedInUser = data.user
+  next()
+}
+
 app.get('/', (req, res) => {
   res.json({ message: 'Orbit users API is running.' })
+})
+
+app.get('/users/profiles', requireLogin, async (req, res) => {
+  const { data, error } = await supabase
+    .from('users')
+    .select(`
+      id,
+      first_name,
+      last_name,
+      email,
+      bio,
+      major,
+      graduation_year,
+      profile_picture_url,
+      user_profiles (
+        date_of_birth,
+        profile_bio
+      )
+    `)
+    .order('id')
+
+  if (error) {
+    console.error('Could not get joined profiles:', error.message)
+    return res.status(500).json({ error: 'Could not get joined profiles.' })
+  }
+
+  const profiles = data.map((user) => {
+    const extraProfile = user.user_profiles?.[0] || {}
+
+    return {
+      id: user.id,
+      firstName: user.first_name,
+      lastName: user.last_name,
+      email: user.email,
+      bio: user.bio,
+      major: user.major,
+      graduationYear: user.graduation_year,
+      profilePicture: user.profile_picture_url,
+      profileBio: extraProfile.profile_bio || '',
+      dateOfBirth: extraProfile.date_of_birth || '',
+    }
+  })
+
+  res.json(profiles)
 })
 
 app.get('/users', async (req, res) => {
