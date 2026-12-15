@@ -21,7 +21,11 @@ This is the backend for Orbit, a small Northwestern social-connection project fo
 
 2. Copy `.env.example` to `.env` and add your PostgreSQL connection string.
 
-3. Run the SQL in `schema.sql` in your database.
+3. Set up the table and sample users automatically:
+
+   ```bash
+   npm run setup-db
+   ```
 
 4. Optional: run `seed.sql` to add a few test profiles.
 
