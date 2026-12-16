@@ -43,6 +43,12 @@ To verify the database, run the queries in `database-queries.sql`. The first que
 
 The protected `GET /users/profiles` endpoint uses Supabase to join `users` and `user_profiles`. It needs a Supabase login token in the request's `Authorization` header.
 
+## Assignments 5–7
+
+The API work for Assignments 5–7 is kept in this repository. Assignment 5 added the PostgreSQL users API and the create, update, and delete routes. Assignment 6 added the Supabase `user_profiles` table, the joined profiles route, and login protection. Assignment 7 is the final integration check for the API and frontend working together through the same public repositories.
+
+The main challenge was keeping database values in the backend `.env` file while allowing the React app to use only the public Supabase key. The secret key stays in the backend and is never placed in the frontend files.
+
 ## Notes
 
 Database passwords are kept in `.env`, which is ignored by Git. The values in `.env.example` are only placeholders.
