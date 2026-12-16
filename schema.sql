@@ -7,5 +7,8 @@ CREATE TABLE IF NOT EXISTS users (
   major VARCHAR(160) NOT NULL,
   graduation_year VARCHAR(4) NOT NULL,
   profile_picture_url TEXT,
+  availability VARCHAR(80),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS availability VARCHAR(80);

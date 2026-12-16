@@ -2,7 +2,7 @@
 
 This is the backend for my Orbit project. Orbit is a social connections website where Northwestern students can create profiles and find other students with similar interests.
 
-The backend uses Node, Express, PostgreSQL, and Supabase.
+The backend uses Node, Express, PostgreSQL, and Supabase. The API routes use Supabase to read and change the user data.
 
 ## What the API does
 
@@ -65,13 +65,15 @@ SUPABASE_SERVICE_ROLE_KEY=your-supabase-secret-key
 
 For a hosted database, `DATABASE_SSL` may need to be set to `true`. The secret key should only be used in the backend. It should not be added to the React frontend or committed to GitHub.
 
-To create the PostgreSQL table and sample users, run:
+The `supabase-schema.sql` file creates the `users` and `user_profiles` tables and adds a few sample users. Run it in the Supabase SQL Editor before starting the API.
+
+If you also want to create the same basic `users` table in a local PostgreSQL database, run:
 
 ```bash
 npm run setup-db
 ```
 
-The `supabase-schema.sql` file also needs to be run in the Supabase SQL Editor. This creates the `user_profiles` table and connects it to the `users` table.
+The local setup command is mainly useful for checking the original PostgreSQL setup. The running API uses the Supabase project values in `.env`.
 
 Start the backend with:
 

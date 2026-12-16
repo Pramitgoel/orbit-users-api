@@ -2,7 +2,6 @@ require('dotenv').config()
 
 const express = require('express')
 const cors = require('cors')
-const pool = require('./db')
 const supabase = require('./supabase')
 
 const app = express()
@@ -21,6 +20,7 @@ function formatUser(row) {
     major: row.major,
     graduationYear: row.graduation_year,
     profilePicture: row.profile_picture_url,
+    availability: row.availability,
     created_at: row.created_at,
   }
 }
@@ -59,6 +59,7 @@ app.get('/users/profiles', requireLogin, async (req, res) => {
       major,
       graduation_year,
       profile_picture_url,
+      availability,
       user_profiles (
         date_of_birth,
         profile_bio
@@ -83,6 +84,7 @@ app.get('/users/profiles', requireLogin, async (req, res) => {
       major: user.major,
       graduationYear: user.graduation_year,
       profilePicture: user.profile_picture_url,
+      availability: user.availability,
       profileBio: extraProfile.profile_bio || '',
       dateOfBirth: extraProfile.date_of_birth || '',
     }
@@ -92,95 +94,117 @@ app.get('/users/profiles', requireLogin, async (req, res) => {
 })
 
 app.get('/users', async (req, res) => {
-  try {
-    const result = await pool.query('SELECT * FROM users ORDER BY id')
-    res.json(result.rows.map(formatUser))
-  } catch (error) {
+  const { data, error } = await supabase
+    .from('users')
+    .select('*')
+    .order('id')
+
+  if (error) {
     console.error('Could not get users:', error.message)
-    res.status(500).json({ error: 'Could not get users.' })
+    return res.status(500).json({ error: 'Could not get users.' })
   }
+
+  res.json(data.map(formatUser))
 })
 
 app.get('/users/:id', async (req, res) => {
-  try {
-    const result = await pool.query('SELECT * FROM users WHERE id = $1', [req.params.id])
+  const { data, error } = await supabase
+    .from('users')
+    .select('*')
+    .eq('id', req.params.id)
+    .maybeSingle()
 
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'User not found.' })
-    }
-
-    res.json(formatUser(result.rows[0]))
-  } catch (error) {
+  if (error) {
     console.error('Could not get this user:', error.message)
-    res.status(500).json({ error: 'Could not get this user.' })
+    return res.status(500).json({ error: 'Could not get this user.' })
   }
+
+  if (!data) {
+    return res.status(404).json({ error: 'User not found.' })
+  }
+
+  res.json(formatUser(data))
 })
 
 app.post('/users', async (req, res) => {
-  const { firstName, lastName, email, bio, major, graduationYear, profilePictureUrl } = req.body
+  const { firstName, lastName, email, bio, major, graduationYear, profilePictureUrl, availability } = req.body
 
   if (!firstName || !lastName || !email || !bio || !major || !graduationYear) {
     return res.status(400).json({ error: 'Please include all required user fields.' })
   }
 
-  try {
-    const result = await pool.query(
-      `INSERT INTO users
-        (first_name, last_name, email, bio, major, graduation_year, profile_picture_url)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING *`,
-      [firstName, lastName, email, bio, major, graduationYear, profilePictureUrl || null],
-    )
+  const { data, error } = await supabase
+    .from('users')
+    .insert({
+      first_name: firstName,
+      last_name: lastName,
+      email,
+      bio,
+      major,
+      graduation_year: graduationYear,
+      profile_picture_url: profilePictureUrl || null,
+      availability: availability || null,
+    })
+    .select()
+    .single()
 
-    res.status(201).json(formatUser(result.rows[0]))
-  } catch (error) {
+  if (error) {
     console.error('Could not create user:', error.message)
-    res.status(500).json({ error: 'Could not create user.' })
+    return res.status(500).json({ error: 'Could not create user.' })
   }
+
+  res.status(201).json(formatUser(data))
 })
 
 app.put('/users/:id', async (req, res) => {
-  const { firstName, lastName, email, bio, major, graduationYear, profilePictureUrl } = req.body
+  const { firstName, lastName, email, bio, major, graduationYear, profilePictureUrl, availability } = req.body
 
-  try {
-    const result = await pool.query(
-      `UPDATE users
-       SET first_name = $1,
-           last_name = $2,
-           email = $3,
-           bio = $4,
-           major = $5,
-           graduation_year = $6,
-           profile_picture_url = $7
-       WHERE id = $8
-       RETURNING *`,
-      [firstName, lastName, email, bio, major, graduationYear, profilePictureUrl || null, req.params.id],
-    )
+  const { data, error } = await supabase
+    .from('users')
+    .update({
+      first_name: firstName,
+      last_name: lastName,
+      email,
+      bio,
+      major,
+      graduation_year: graduationYear,
+      profile_picture_url: profilePictureUrl || null,
+      availability: availability || null,
+    })
+    .eq('id', req.params.id)
+    .select()
+    .maybeSingle()
 
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'User not found.' })
-    }
-
-    res.json(formatUser(result.rows[0]))
-  } catch (error) {
+  if (error) {
     console.error('Could not update user:', error.message)
-    res.status(500).json({ error: 'Could not update user.' })
+    return res.status(500).json({ error: 'Could not update user.' })
   }
+
+  if (!data) {
+    return res.status(404).json({ error: 'User not found.' })
+  }
+
+  res.json(formatUser(data))
 })
 
 app.delete('/users/:id', async (req, res) => {
-  try {
-    const result = await pool.query('DELETE FROM users WHERE id = $1 RETURNING id', [req.params.id])
+  const { data, error } = await supabase
+    .from('users')
+    .delete()
+    .eq('id', req.params.id)
+    .select('id')
+    .maybeSingle()
 
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'User not found.' })
-    }
-
-    res.status(204).send()
-  } catch (error) {
+  if (error) {
     console.error('Could not delete user:', error.message)
-    res.status(500).json({ error: 'Could not delete user.' })
+    return res.status(500).json({ error: 'Could not delete user.' })
   }
+
+  if (!data) {
+    return res.status(404).json({ error: 'User not found.' })
+  }
+
+  res.status(204).send()
 })
 
 app.use((req, res) => {
