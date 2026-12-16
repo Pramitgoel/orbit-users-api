@@ -1,54 +1,118 @@
 # Orbit Users API
 
-This is the backend for Orbit, a small Northwestern social-connection project for the DISC workshop series. It uses Node, Express, and PostgreSQL to store and return user profiles.
+This is the backend for my Orbit project. Orbit is a social connections website where Northwestern students can create profiles and find other students with similar interests.
 
-## What it does
+The backend uses Node, Express, PostgreSQL, and Supabase.
 
-- Connects to a PostgreSQL database using a connection string in `.env`.
-- Returns all users from `GET /users`.
-- Returns one user from `GET /users/:id`.
-- Creates users with `POST /users`.
-- Updates users with `PUT /users/:id`.
-- Deletes users with `DELETE /users/:id`.
+## What the API does
 
-## Run it locally
+The API stores student profiles and lets the frontend do the following:
 
-1. Install dependencies:
+- See all user profiles
+- View one profile
+- Create a profile
+- Edit a profile
+- Delete a profile
+- Load users together with their extra profile information
+- Require users to log in before viewing the directory
 
-   ```bash
-   npm install
-   ```
+## How I built it
 
-2. Copy `.env.example` to `.env` and add your PostgreSQL connection string.
+For the first version, I used Express and PostgreSQL to create the basic users API. The database stores information such as a user's name, email, major, graduation year, bio, and profile picture URL.
 
-3. Set up the table and sample users automatically:
+For the Supabase part, I added a separate `user_profiles` table. This table is connected to the `users` table using the user's ID. The `GET /users/profiles` route uses Supabase to get information from both tables together.
 
-   ```bash
-   npm run setup-db
-   ```
+I also added Supabase authentication. The frontend lets someone create an account or log in. The backend checks the login token before returning the full directory.
 
-4. In Supabase, run `supabase-schema.sql` to create the connected `user_profiles` table and its read policy. Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to `.env`.
+## Main routes
 
-5. Optional: run `seed.sql` to add a few test profiles.
+```text
+GET     /users
+GET     /users/:id
+POST    /users
+PUT     /users/:id
+DELETE  /users/:id
+GET     /users/profiles
+```
 
-6. Start the server:
+The `/users/profiles` route requires a logged-in Supabase user.
 
-   ```bash
-   npm run dev
-   ```
+## How to run the API locally
 
-The API runs at `http://localhost:3000` by default. The frontend uses `http://localhost:3000/users` for the directory.
+First, install the packages:
 
-To verify the database, run the queries in `database-queries.sql`. The first query shows the table columns and the second shows the stored users.
+```bash
+npm install
+```
 
-The protected `GET /users/profiles` endpoint uses Supabase to join `users` and `user_profiles`. It needs a Supabase login token in the request's `Authorization` header.
+Copy the example environment file:
+
+```bash
+cp .env.example .env
+```
+
+Then add the database and Supabase values to `.env`.
+
+The `.env` file should contain values similar to:
+
+```env
+PORT=3000
+DATABASE_URL=your-postgresql-connection-string
+DATABASE_SSL=false
+SUPABASE_URL=your-supabase-project-url
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-secret-key
+```
+
+For a hosted database, `DATABASE_SSL` may need to be set to `true`. The secret key should only be used in the backend. It should not be added to the React frontend or committed to GitHub.
+
+To create the PostgreSQL table and sample users, run:
+
+```bash
+npm run setup-db
+```
+
+The `supabase-schema.sql` file also needs to be run in the Supabase SQL Editor. This creates the `user_profiles` table and connects it to the `users` table.
+
+Start the backend with:
+
+```bash
+npm run dev
+```
+
+The API will run at:
+
+```text
+http://localhost:3000
+```
+
+## Connecting the frontend
+
+The React frontend is in a separate repository. It uses the backend API at:
+
+```text
+http://localhost:3000/users
+```
+
+The frontend also needs its own `.env` file with the Supabase project URL and the public publishable key.
+
+## What I learned
+
+These assignments helped me understand how a frontend and backend communicate with each other. Since I have had some experience with backend software engineering in the past, learning more about the frontend was exciting and interesting.
+
+The Supabase work also helped me understand how tables can be connected together and how authentication can be used to protect an API route.
+
+## Challenges
+
+One challenge was getting the local PostgreSQL database and the Supabase project set up correctly. I also had to make sure that the frontend used the public Supabase key while the backend kept the secret key private.
+
+Another issue was making sure that the Supabase login token was included when the frontend requested the protected profiles route. I tested this by logging in through the frontend and checking that the profiles appeared after login.
 
 ## Assignments 5–7
 
-The API work for Assignments 5–7 is kept in this repository. Assignment 5 added the PostgreSQL users API and the create, update, and delete routes. Assignment 6 added the Supabase `user_profiles` table, the joined profiles route, and login protection. Assignment 7 is the final integration check for the API and frontend working together through the same public repositories.
+The work for Assignments 5–7 is kept in this repository and in the connected React frontend repository.
 
-The main challenge was keeping database values in the backend `.env` file while allowing the React app to use only the public Supabase key. The secret key stays in the backend and is never placed in the frontend files.
+Assignment 5 added the basic PostgreSQL and Express API.
 
-## Notes
+Assignment 6 added Supabase, the `user_profiles` table, the joined profiles route, and authentication.
 
-Database passwords are kept in `.env`, which is ignored by Git. The values in `.env.example` are only placeholders.
+Assignment 7 was used to check the final API and frontend integration and to keep the completed work together in the main branches.
