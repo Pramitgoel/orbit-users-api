@@ -136,7 +136,7 @@ app.get('/users/:id', async (req, res) => {
   res.json(formatUser(data))
 })
 
-app.post('/users', async (req, res) => {
+app.post('/users', requireLogin, async (req, res) => {
   const { firstName, lastName, email, bio, major, graduationYear, profilePictureUrl, availability } = req.body
 
   if (!firstName || !lastName || !email || !bio || !major || !graduationYear) {
@@ -160,13 +160,16 @@ app.post('/users', async (req, res) => {
 
   if (error) {
     console.error('Could not create user:', error.message)
-    return res.status(500).json({ error: 'Could not create user.' })
+    if (error.code === '23505') {
+      return res.status(409).json({ error: 'A profile with this email already exists.' })
+    }
+    return res.status(500).json({ error: error.message || 'Could not create user.' })
   }
 
   res.status(201).json(formatUser(data))
 })
 
-app.put('/users/:id', async (req, res) => {
+app.put('/users/:id', requireLogin, async (req, res) => {
   const { firstName, lastName, email, bio, major, graduationYear, profilePictureUrl, availability } = req.body
 
   const { data, error } = await supabase
@@ -187,7 +190,7 @@ app.put('/users/:id', async (req, res) => {
 
   if (error) {
     console.error('Could not update user:', error.message)
-    return res.status(500).json({ error: 'Could not update user.' })
+    return res.status(500).json({ error: error.message || 'Could not update user.' })
   }
 
   if (!data) {
