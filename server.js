@@ -48,7 +48,7 @@ app.get('/', (req, res) => {
 })
 
 app.get('/users/profiles', requireLogin, async (req, res) => {
-  const { data, error } = await supabase
+  const { data: users, error: usersError } = await supabase
     .from('users')
     .select(`
       id,
@@ -59,21 +59,31 @@ app.get('/users/profiles', requireLogin, async (req, res) => {
       major,
       graduation_year,
       profile_picture_url,
-      availability,
-      user_profiles (
-        date_of_birth,
-        profile_bio
-      )
+      availability
     `)
     .order('id')
 
-  if (error) {
-    console.error('Could not get joined profiles:', error.message)
+  if (usersError) {
+    console.error('Could not get users for profiles:', usersError.message)
     return res.status(500).json({ error: 'Could not get joined profiles.' })
   }
 
-  const profiles = data.map((user) => {
-    const extraProfile = user.user_profiles?.[0] || {}
+  const userIds = users.map((user) => user.id)
+  const { data: extras, error: extrasError } = userIds.length
+    ? await supabase
+      .from('user_profiles')
+      .select('id, date_of_birth, profile_bio')
+      .in('id', userIds)
+    : { data: [], error: null }
+
+  if (extrasError) {
+    console.error('Could not get extra profiles:', extrasError.message)
+    return res.status(500).json({ error: 'Could not get joined profiles.' })
+  }
+
+  const extraById = new Map(extras.map((extra) => [extra.id, extra]))
+  const profiles = users.map((user) => {
+    const extraProfile = extraById.get(user.id) || {}
 
     return {
       id: user.id,
