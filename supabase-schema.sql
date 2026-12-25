@@ -9,10 +9,12 @@ CREATE TABLE IF NOT EXISTS users (
   graduation_year TEXT NOT NULL,
   profile_picture_url TEXT,
   availability TEXT,
+  interests TEXT[] NOT NULL DEFAULT '{}',
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE users ADD COLUMN IF NOT EXISTS availability TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_user_id UUID UNIQUE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS interests TEXT[] NOT NULL DEFAULT '{}';
 CREATE TABLE IF NOT EXISTS user_profiles (
   id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   date_of_birth DATE,

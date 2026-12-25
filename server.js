@@ -18,6 +18,7 @@ function formatUser(row) {
     graduationYear: row.graduation_year,
     profilePicture: row.profile_picture_url,
     availability: row.availability,
+    interests: row.interests || [],
     created_at: row.created_at,
   }
 }
@@ -50,7 +51,8 @@ app.get('/users/profiles', requireLogin, async (req, res) => {
       major,
       graduation_year,
       profile_picture_url,
-      availability
+      availability,
+      interests
     `)
     .order('id')
   if (usersError) {
@@ -82,6 +84,7 @@ app.get('/users/profiles', requireLogin, async (req, res) => {
       graduationYear: user.graduation_year,
       profilePicture: user.profile_picture_url,
       availability: user.availability,
+      interests: user.interests || [],
       profileBio: extraProfile.profile_bio || '',
       dateOfBirth: extraProfile.date_of_birth || '',
     }
@@ -115,7 +118,7 @@ app.get('/users/:id', async (req, res) => {
   res.json(formatUser(data))
 })
 app.post('/users', requireLogin, async (req, res) => {
-  const { firstName, lastName, email, bio, major, graduationYear, profilePictureUrl, availability } = req.body
+  const { firstName, lastName, email, bio, major, graduationYear, profilePictureUrl, availability, interests } = req.body
   if (!firstName || !lastName || !email || !bio || !major || !graduationYear) {
     return res.status(400).json({ error: 'Please include all required user fields.' })
   }
@@ -155,6 +158,7 @@ app.post('/users', requireLogin, async (req, res) => {
       graduation_year: graduationYear,
       profile_picture_url: profilePictureUrl || null,
       availability: availability || null,
+      interests: Array.isArray(interests) ? interests : [],
     })
     .select()
     .single()
@@ -168,7 +172,7 @@ app.post('/users', requireLogin, async (req, res) => {
   res.status(201).json(formatUser(data))
 })
 app.put('/users/:id', requireLogin, async (req, res) => {
-  const { firstName, lastName, email, bio, major, graduationYear, profilePictureUrl, availability } = req.body
+  const { firstName, lastName, email, bio, major, graduationYear, profilePictureUrl, availability, interests } = req.body
   const { data, error } = await supabase
     .from('users')
     .update({
@@ -180,6 +184,7 @@ app.put('/users/:id', requireLogin, async (req, res) => {
       graduation_year: graduationYear,
       profile_picture_url: profilePictureUrl || null,
       availability: availability || null,
+      interests: Array.isArray(interests) ? interests : [],
     })
     .eq('id', req.params.id)
     .select()
