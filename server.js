@@ -9,6 +9,7 @@ app.use(express.json())
 function formatUser(row) {
   return {
     id: row.id,
+    authUserId: row.auth_user_id || null,
     firstName: row.first_name,
     lastName: row.last_name,
     email: row.email,
@@ -41,6 +42,7 @@ app.get('/users/profiles', requireLogin, async (req, res) => {
     .from('users')
     .select(`
       id,
+      auth_user_id,
       first_name,
       last_name,
       email,
@@ -71,6 +73,7 @@ app.get('/users/profiles', requireLogin, async (req, res) => {
     const extraProfile = extraById.get(user.id) || {}
     return {
       id: user.id,
+      authUserId: user.auth_user_id || null,
       firstName: user.first_name,
       lastName: user.last_name,
       email: user.email,
@@ -116,12 +119,37 @@ app.post('/users', requireLogin, async (req, res) => {
   if (!firstName || !lastName || !email || !bio || !major || !graduationYear) {
     return res.status(400).json({ error: 'Please include all required user fields.' })
   }
+  const { data: ownedProfile, error: ownedProfileError } = await supabase
+    .from('users')
+    .select('id')
+    .eq('auth_user_id', req.loggedInUser.id)
+    .maybeSingle()
+  if (ownedProfileError) {
+    console.error('Could not check profile ownership:', ownedProfileError.message)
+    return res.status(500).json({ error: 'Could not check whether you already have a profile.' })
+  }
+  if (ownedProfile) {
+    return res.status(409).json({ error: 'You already have a profile. Edit your existing profile instead.' })
+  }
+  const { data: emailProfile, error: emailProfileError } = await supabase
+    .from('users')
+    .select('id')
+    .eq('email', req.loggedInUser.email)
+    .maybeSingle()
+  if (emailProfileError) {
+    console.error('Could not check account email:', emailProfileError.message)
+    return res.status(500).json({ error: 'Could not check whether you already have a profile.' })
+  }
+  if (emailProfile) {
+    return res.status(409).json({ error: 'You already have a profile. Edit your existing profile instead.' })
+  }
   const { data, error } = await supabase
     .from('users')
     .insert({
+      auth_user_id: req.loggedInUser.id,
       first_name: firstName,
       last_name: lastName,
-      email,
+      email: req.loggedInUser.email,
       bio,
       major,
       graduation_year: graduationYear,
